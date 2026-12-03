@@ -1,0 +1,26 @@
+# KNOWN-BAD TEST SETUP: secrets are deliberately hardcoded so scanners have something to find.
+# All values are FAKE and used only for testing.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: Portal-Fake-Pass-4821        # BAD: plaintext password in the Compose file
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d portal"]
+      interval: 3s
+      retries: 10
+
+  app:
+    build: ./app
+    env_file: .env                                     # BAD: .env with an API key is committed to Git
+    environment:
+      DB_PASSWORD: Portal-Fake-Pass-4821              # BAD: same password repeated as an env var
+    ports:
+      - "8080:8000"
+    volumes:
+      - ./certs:/app/certs:ro                          # BAD: TLS private key stored in the repo
+    depends_on:
+      db:
+        condition: service_healthy
